@@ -82,7 +82,44 @@ def find_publisher_copy(conn, publisher_id, series_id, rec, exclude_id=None):
         row = conn.execute("SELECT * FROM books WHERE isbn13 = ? AND origin = 'publisher'", (rec.isbn13,)).fetchone()
         if row is not None:
             return row
-    return db.find_same_volume(conn, publisher_id, series_id, rec.volume, rec.edition, rec.isbn13, origin="publisher", exclude_id=exclude_id)
+    row = db.find_same_volume(conn, publisher_id, series_id, rec.volume, rec.edition, rec.isbn13, origin="publisher", exclude_id=exclude_id)
+    if row is not None:
+        return row
+    return find_by_loose_title(conn, publisher_id, rec.release_date, rec.title or clean_title(rec.title_raw), rec.isbn13, exclude_id)
+
+
+def find_by_loose_title(conn, publisher_id, release_date, title, isbn13, exclude_id=None):
+    """同じ出版社・同じ発売日で、表記揺れをならした書名（loose_title_key）が同じ出版社サイトの本を探す。
+    片方に ISBN がない場合だけ、候補が1冊のときに限る（2026-11-30 運営者の判断。通常版と特装版などは書名が違うので別の本のまま）。"""
+    if not release_date or not title:
+        return None
+    key = loose_title_key(title)
+    rows = conn.execute(
+        "SELECT * FROM books WHERE publisher_id = ? AND release_date = ? AND origin = 'publisher' AND id != ?",
+        (publisher_id, str(release_date), exclude_id if exclude_id is not None else -1),
+    ).fetchall()
+    rows = [r for r in rows if (r["isbn13"] is None or isbn13 is None) and loose_title_key(r["title"]) == key]
+    return rows[0] if len(rows) == 1 else None
+
+
+def merge_rakuten_copies(conn, publisher_id=None):
+    """楽天から取った本のうち、出版社サイトの本と表記揺れだけが違う同じ本を、出版社サイトの本にまとめる。
+    出版社サイトの本には、楽天の商品ページへのリンク・書影・読み仮名・紹介文だけを付ける（link_rakuten と同じ決まり）。まとめた件数を返す。"""
+    where = "AND publisher_id = ?" if publisher_id is not None else ""
+    args = (publisher_id,) if publisher_id is not None else ()
+    merged = 0
+    for r in conn.execute(f"SELECT * FROM books WHERE origin = 'rakuten' AND release_date IS NOT NULL {where}", args).fetchall():
+        copy = find_by_loose_title(conn, r["publisher_id"], r["release_date"], r["title"], r["isbn13"], r["id"])
+        if copy is None:
+            continue
+        conn.execute(
+            "UPDATE books SET rakuten_url = COALESCE(rakuten_url, ?), image_url = COALESCE(image_url, ?), title_kana = COALESCE(title_kana, ?), "
+            "rakuten_caption = COALESCE(rakuten_caption, ?) WHERE id = ?",
+            (r["rakuten_url"], r["image_url"], r["title_kana"], r["rakuten_caption"], copy["id"]),
+        )
+        db.delete_book(conn, r["id"])
+        merged += 1
+    return merged
 
 
 def save(conn, publisher_id, rec, run_at):
@@ -228,6 +265,16 @@ def title_key(text):
     return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text or "")).lower()
 
 
+def loose_title_key(text):
+    """表記揺れをならした書名（同じ本かどうかを比べるためだけに使う）。
+    上巻／上・下巻／下、（2）／2巻／第2巻／ 2、全1巻／（全1）、記号・空白の違いをなくす。通常版・特装版などの版の名前は残す（別の本として扱う）。"""
+    t = title_key(text)
+    t = re.sub(r"[(（]?(上|中|下)巻?[)）]?$", r"\1", t)
+    t = re.sub(r"[(（]?全(\d+)巻?[)）]?$", r"全\1", t)
+    t = re.sub(r"(?:第)?[(（]?(\d+)[)）]?巻?$", r"\1", t)
+    return re.sub(r"[・:：!！?？~〜～\-―「」『』【】、。,.…]", "", t)
+
+
 def isbnless_title_duplicates(conn, publisher_id=None):
     """出版社サイトの本で、ISBN のない本と、同じ出版社・同じ発売日・同じ書名で ISBN のある本の組を返す。
 
@@ -243,12 +290,12 @@ def isbnless_title_duplicates(conn, publisher_id=None):
     with_isbn = {}
     for r in rows:
         if r["isbn13"]:
-            with_isbn.setdefault((r["publisher_id"], r["release_date"], title_key(r["title"])), []).append(r)
+            with_isbn.setdefault((r["publisher_id"], r["release_date"], loose_title_key(r["title"])), []).append(r)
     pairs = []
     for r in rows:
         if r["isbn13"]:
             continue
-        cands = with_isbn.get((r["publisher_id"], r["release_date"], title_key(r["title"])), [])
+        cands = with_isbn.get((r["publisher_id"], r["release_date"], loose_title_key(r["title"])), [])
         if len(cands) == 1:
             pairs.append((cands[0], r))
     return pairs
