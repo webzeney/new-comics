@@ -184,6 +184,8 @@ class Site:
                 b.rakuten_url = rakuten_link(b.rakuten_url, link_id)
                 b.cover_url = rakuten_link(b.cover_url, link_id)
                 b.kobo_url = rakuten_link(b.kobo_url, link_id)
+        # Amazon の「画像なし」の画像や、表紙が出る前のレーベルのロゴの仮の画像は使わない（amazon_placeholders）
+        self.amazon_dummy = amazon_placeholders(self.books)
         # 楽天の書影がない本は、Amazon の書影（取得から24時間以内）を使い、書影のリンク先を Amazon の商品ページにする（2026-11-30 運営者の判断）
         for b in self.books:
             b.img_link = None
@@ -273,7 +275,7 @@ class Site:
     def amazon_cover(self, b):
         """Amazon の書影（取得から24時間以内）と、そのリンク先の Amazon の商品ページ。使えなければ (None, None)。"""
         asin = b.kindle_asin if b.ebook_only else self.amazon_asin(b)
-        if b.amazon_image and asin and b.amazon_image_at:
+        if b.amazon_image and asin and b.amazon_image_at and amazon_image_id(b.amazon_image) not in self.amazon_dummy:
             try:
                 fresh = datetime.now(db.JST) - datetime.fromisoformat(b.amazon_image_at) < timedelta(hours=AMAZON_IMAGE_HOURS)
             except ValueError:
@@ -1166,6 +1168,28 @@ def build_week(site, w):
 
 # ---- 書籍 ----
 SAMEDAY_MAX = 12  # 書籍詳細ページの「同じ日発売のほかの新刊」に入れる数（PC は横1列に入る分だけ、スマホは6冊を表示する）
+AMAZON_NO_IMAGE = "01MKUOLsA5L"  # Amazon の「画像なし」の画像
+
+
+def amazon_image_id(url):
+    """Amazon の画像のアドレスから画像の番号（/images/I/ のあと、最初の . まで）を取り出す。"""
+    m = re.search(r"/images/I/([^./]+)", url or "")
+    return m.group(1) if m else None
+
+
+def amazon_placeholders(books):
+    """仮の画像（Amazon の「画像なし」の画像と、表紙が出る前に出るレーベルのロゴなどの画像）の番号の集まり。
+    同じ画像が、書名の頭の違う2冊以上の本に使われていれば仮の画像とみなす（同じ本の重複は書名の頭が同じなので除く）。"""
+    heads = defaultdict(set)
+    for b in books:
+        key = amazon_image_id(b.amazon_image)
+        if key:
+            heads[key].add(re.sub(r"[\s　]", "", unicodedata.normalize("NFKC", b.title or ""))[:5])
+    dummy = {k for k, v in heads.items() if len(v) >= 2}
+    dummy.add(AMAZON_NO_IMAGE)
+    return dummy
+
+
 AMAZON_IMAGE_HOURS = 24  # Amazon の書影のアドレスを使ってよい時間（ライセンス契約 利用要件(n)）
 
 
