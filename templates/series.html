@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "_parts.html" import alarm_dialog, ad, breadcrumb, store_buttons, release_bubble, cover_photo, cart_pick, cart_intro, cart_bar, rss_icon %}
+{% from "_parts.html" import alarm_dialog, ad, breadcrumb, store_buttons, release_bubble, cover_photo, cover_href, cart_pick, cart_intro, cart_bar, rss_icon %}
 {% block content %}
 <section aria-labelledby="series-title" class="panel panel--head">
 {{ breadcrumb(crumbs) }}
@@ -50,7 +50,7 @@
 <h2 id="latest-title" class="section_head__title">最新刊</h2>
 </div>
 <div class="latest">
-<a href="{{ latest.url }}" class="latest__cover">
+<a {{ cover_href(latest) }} class="latest__cover">
 <span class="latest__image">{{ cover_photo(latest.image, latest.alt) }}</span>
 {{ release_bubble('latest__bubble', latest) }}
 </a>
@@ -81,7 +81,7 @@
 {% endif %}
 {% if v.cover_url %}
 <div class="volumes__link">
-<a href="{{ v.url }}" class="cover_link"><span class="cover">{{ cover_photo(v.image, v.alt) }}</span></a>
+<a {{ cover_href(v) }} class="cover_link"><span class="cover">{{ cover_photo(v.image, v.alt) }}</span></a>
 {% if v.latest %}<span class="volumes__latest">最新刊</span>{% endif %}
 <a href="{{ v.url }}" class="volumes__text">
 <span class="volumes__no">{{ v.no }}<span class="ja">巻</span></span>

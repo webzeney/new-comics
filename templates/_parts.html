@@ -2,6 +2,10 @@
 <nav aria-label="パンくずリスト" class="breadcrumb{% if cls %} {{ cls }}{% endif %}">{% for item in items %}{% if not loop.first %}<span class="breadcrumb__sep">›</span>{% endif %}{% if item.get('url') %}<a href="{{ item.url }}" class="breadcrumb__link">{{ item.label }}</a>{% else %}<span>{{ item.label }}</span>{% endif %}{% endfor %}</nav>
 {%- endmacro %}
 
+{% macro cover_href(item) -%}
+{% if item.il %}href="{{ item.il }}" rel="sponsored noopener" target="_blank" data-ga-store="amazon" data-ga-cover{% else %}href="{{ item.url }}"{% endif %}
+{%- endmacro %}
+
 {% macro arrow(color='#FFD15C', size=14) -%}
 <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h9M7.5 3.5L11 7l-3.5 3.5" fill="none" stroke="{{ color }}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
 {%- endmacro %}
@@ -33,7 +37,7 @@
 <li class="bookrow{% if top %} bookrow--top{% endif %}" data-pub="{{ b.pub }}">
 {% if pick and b.asin %}{{ cart_pick(b.asin, b.alt) }}
 {% elif pick %}<span class="pick pick--none" aria-hidden="true"></span>
-{% endif %}<a href="{{ b.url }}" class="bookrow__cover{% if final_badge %} bookrow__cover--badge{% endif %}">
+{% endif %}<a {{ cover_href(b) }} class="bookrow__cover{% if final_badge %} bookrow__cover--badge{% endif %}">
 <span class="bookrow__image">{{ cover_photo(b.image, b.alt) }}</span>
 {% if final_badge %}<span class="bookrow__final">完結</span>{% endif %}
 </a>

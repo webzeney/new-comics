@@ -21,7 +21,7 @@ if (!a) return;
 if (a.hasAttribute('data-koharu-name')) track('koharu_name_click');
 var store = a.getAttribute('data-ga-store') || a.getAttribute('data-store');
 if (store && (a.classList.contains('store_tile') || a.classList.contains('store_button') || a.hasAttribute('data-ga-store'))) {
-var place = a.closest('.next_books') ? 'next_books' : a.closest('.buy_bar') ? 'buy_bar' : a.closest('.collect') ? 'collect' : a.closest('.now_read') ? 'now_read' : a.closest('.bookrow') ? 'list' : 'main';
+var place = a.hasAttribute('data-ga-cover') ? 'cover' : a.closest('.next_books') ? 'next_books' : a.closest('.buy_bar') ? 'buy_bar' : a.closest('.collect') ? 'collect' : a.closest('.now_read') ? 'now_read' : a.closest('.bookrow') ? 'list' : 'main';
 track('store_click', { store: store, buy_type: /予約$/.test(a.getAttribute('aria-label') || '') ? 'reserve' : 'purchase', place: place });
 } else if (/feed\.xml$/.test(a.getAttribute('href') || '')) {
 track('rss_subscribe', { feed: a.getAttribute('href').replace(/^(\.\.\/)+/, '').replace(/^\//, '').replace(/\/?feed\.xml$/, '') });
@@ -241,6 +241,7 @@ $('[data-field="pub"]', li).textContent = b.pub;
 $('[data-field="title"]', li).textContent = b.title;
 var cover = $('.bookrow__image', li);
 if (cover && b.i) { var img = document.createElement('img'); img.src = b.i; img.alt = b.ia || ''; img.className = 'cover_photo'; img.loading = 'lazy'; cover.textContent = ''; cover.appendChild(img); }
+if (cover && b.il) { var coverLink = cover.closest('a'); if (coverLink) { coverLink.href = b.il; coverLink.rel = 'sponsored noopener'; coverLink.target = '_blank'; coverLink.setAttribute('data-ga-store', 'amazon'); coverLink.setAttribute('data-ga-cover', ''); } }
 $('[data-field="meta"]', li).textContent = b.meta;
 if (!b.ebook) $('[data-field="ebook"]', li).remove();
 if (!b.eo) $('[data-field="ebookonly"]', li).remove();

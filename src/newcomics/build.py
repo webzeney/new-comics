@@ -104,7 +104,7 @@ LABEL_PAGE_ORDER = list(PUBLISHER_ORDER) + [
 class Book:
     __slots__ = (
         "id", "isbn13", "title", "volume", "series_id", "publisher", "publisher_slug", "label", "label_id", "authors",
-        "release", "price", "has_ebook", "edition", "is_final", "asin", "rakuten_url", "origin", "image", "cover_url", "seven_ok", "first_seen", "tags", "key", "title_kana", "kobo_url", "updated", "kindle_asin", "amazon_isbn_ok", "amazon_image", "amazon_image_at", "caption", "amazon_rank", "ebook_only", "prev_rank",
+        "release", "price", "has_ebook", "edition", "is_final", "asin", "rakuten_url", "origin", "image", "cover_url", "seven_ok", "first_seen", "tags", "key", "title_kana", "kobo_url", "updated", "kindle_asin", "amazon_isbn_ok", "amazon_image", "amazon_image_at", "img_link", "caption", "amazon_rank", "ebook_only", "prev_rank",
     )
 
     def __init__(self, row, tags):
@@ -125,6 +125,7 @@ class Book:
         self.is_final = bool(row["is_final"])
         self.asin = row["asin"]
         self.amazon_isbn_ok = row["amazon_isbn_ok"] if "amazon_isbn_ok" in row.keys() else None
+        self.img_link = None
         self.amazon_image = row["amazon_image_url"] if "amazon_image_url" in row.keys() else None
         self.amazon_image_at = row["amazon_image_at"] if "amazon_image_at" in row.keys() else None
         self.caption = row["rakuten_caption"] if "rakuten_caption" in row.keys() else None
@@ -183,6 +184,13 @@ class Site:
                 b.rakuten_url = rakuten_link(b.rakuten_url, link_id)
                 b.cover_url = rakuten_link(b.cover_url, link_id)
                 b.kobo_url = rakuten_link(b.kobo_url, link_id)
+        # 楽天の書影がない本は、Amazon の書影（取得から24時間以内）を使い、書影のリンク先を Amazon の商品ページにする（2026-11-30 運営者の判断）
+        for b in self.books:
+            b.img_link = None
+            if not b.image:
+                image, url = self.amazon_cover(b)
+                if image:
+                    b.image, b.cover_url, b.img_link = image, url, url
         self.by_id = {b.id: b for b in self.books}
         self.series = {r["id"]: dict(r) for r in conn.execute("SELECT * FROM series")}
         try:
@@ -262,9 +270,8 @@ class Site:
             return url
         return rakuten_link(f"https://hb.afl.rakuten.co.jp/hgc/{self.rakuten_hgc}/?pc={quote(url, safe='')}", self.env.get("RAKUTEN_LINK_ID"))
 
-    def main_cover(self, b):
-        """書籍詳細ページのメインの書影とリンク先。Amazon の書影（取得から24時間以内）があれば Amazon の商品ページへ、
-        なければ楽天の書影と楽天の商品ページ。Amazon の書影はここでだけ使う（一覧などは楽天の書影のまま）。"""
+    def amazon_cover(self, b):
+        """Amazon の書影（取得から24時間以内）と、そのリンク先の Amazon の商品ページ。使えなければ (None, None)。"""
         asin = b.kindle_asin if b.ebook_only else self.amazon_asin(b)
         if b.amazon_image and asin and b.amazon_image_at:
             try:
@@ -273,6 +280,13 @@ class Site:
                 fresh = False
             if fresh:
                 return b.amazon_image, self.amazon_url(asin)
+        return None, None
+
+    def main_cover(self, b):
+        """書籍詳細ページのメインの書影とリンク先。Amazon の書影があれば Amazon の商品ページへ、なければ楽天の書影と楽天の商品ページ。"""
+        image, url = self.amazon_cover(b)
+        if image:
+            return image, url
         return b.image, b.cover_url
 
     def cart(self):
@@ -368,7 +382,7 @@ class Site:
     def row(self, root, b, keys=("author", "label", "price")):
         return {
             "url": self.book_url(root, b), "title": b.title, "pub": b.publisher, "label": b.label, "ebook": b.has_ebook and not b.ebook_only, "eo": b.ebook_only,
-            "first": b.is_first, "meta": self.meta(b, keys), "stores": self.stores(b), "image": b.image, "alt": self.alt(b),
+            "first": b.is_first, "meta": self.meta(b, keys), "stores": self.stores(b), "image": b.image, "il": b.img_link, "alt": self.alt(b),
             "asin": self.amazon_asin(b),
             # 一覧の本の右上のお気に入り（♡）のボタン（2026-11-24 運営者の判断）
             "fav": {"id": b.series_id, "name": self.series[b.series_id]["name"], "url": f"/series/{b.series_id}/"} if b.series_id in self.series else None,
@@ -864,7 +878,7 @@ def build_top(site, w):
             cards.append({
                 "url": site.book_url(root, b), "title": b.title, "pub": b.publisher, "ebook": b.has_ebook and not b.ebook_only, "eo": b.ebook_only,
                 "author": site.author_text(b), "label_price": label_price, "bubble": bubble, "bubble_kind": kind, "stores": site.stores(b),
-                "image": b.image, "alt": site.alt(b),
+                "image": b.image, "il": b.img_link, "alt": site.alt(b),
             })
         more = f"date/{d.isoformat()}/" if books else None
         empty = "本日発売の新刊はありません" if word == "今日" else f"{word}発売の新刊はありません"
@@ -885,7 +899,7 @@ def build_top(site, w):
             "url": site.book_url(root, b), "title": b.title, "pub": b.publisher, "label": b.label, "author": site.author_text(b),
             "date": f"{b.release.year}年{b.release.month}月{b.release.day}日" if b.release else "発売日未定",
             "status": "発売中" if b.release and b.release <= today else "予約受付中",
-            "on_sale": bool(b.release and b.release <= today), "image": b.image, "alt": site.alt(b),
+            "on_sale": bool(b.release and b.release <= today), "image": b.image, "il": b.img_link, "alt": site.alt(b),
         } for b in load_pickup(site)],
         "updates": updates,
         "features": load_features(site.env, base=site_base(site)),
@@ -1027,7 +1041,7 @@ def calendar_context(site, root, y, m, months):
 
 def compact_row(site, root, b):
     stores = {s["kind"]: s["url"] for s in site.stores(b)}
-    return {"url": site.book_url(root, b), "d": b.release.isoformat() if b.release else None, "title": b.title, "pub": b.publisher, "meta": site.meta(b, ("author", "label", "price")), "ebook": bool(b.has_ebook) and not b.ebook_only, "eo": b.ebook_only, "first": b.is_first, "stores": stores, "i": b.image, "ia": site.alt(b),
+    return {"url": site.book_url(root, b), "d": b.release.isoformat() if b.release else None, "title": b.title, "pub": b.publisher, "meta": site.meta(b, ("author", "label", "price")), "ebook": bool(b.has_ebook) and not b.ebook_only, "eo": b.ebook_only, "first": b.is_first, "stores": stores, "i": b.image, **({"il": b.img_link} if b.img_link else {}), "ia": site.alt(b),
             **({"fv": [b.series_id, site.series[b.series_id]["name"]]} if b.series_id in site.series else {})}
 
 
@@ -1306,7 +1320,7 @@ def author_works(site, root, b):
     out = []
     for x in items[:WORKS_COUNT]:
         m, v = title_parts(x)
-        out.append({"title": m, "sub": (f"{v}巻・" if v else "") + f"{md(x.release)}発売", "url": site.book_url(root, x), "image": x.image, "alt": site.alt(x)})
+        out.append({"title": m, "sub": (f"{v}巻・" if v else "") + f"{md(x.release)}発売", "url": site.book_url(root, x), "image": x.image, "il": x.img_link, "alt": site.alt(x)})
     return {
         "title": f"{names[0]}さんのほかの作品" if len(names) == 1 else "この本の作者のほかの作品",
         "books": out,
@@ -1420,7 +1434,7 @@ def build_books(site, w):
             info = site.series[b.series_id]
             series = {
                 "name": info["name"], "count": latest.volume, "url": f"{root}series/{b.series_id}/",
-                "volumes": [{"label": f"{x.volume}巻", "url": site.book_url(root, x), "image": x.image, "cover_url": x.cover_url, "alt": site.alt(x)} for x in slider] if len(slider) >= 2 else [],
+                "volumes": [{"label": f"{x.volume}巻", "url": site.book_url(root, x), "image": x.image, "il": x.img_link, "cover_url": x.cover_url, "alt": site.alt(x)} for x in slider] if len(slider) >= 2 else [],
                 "forecast": forecast_for(volumes),
             }
         sameday = None
@@ -1428,7 +1442,7 @@ def build_books(site, w):
             others = [x for x in site.by_date.get(b.release, []) if x.id != b.id]
             if others:
                 sameday = {"md": md(b.release), "dow": dow(b.release), "url": f"{root}date/{b.release.isoformat()}/", "count": len(others) + 1,
-                           "books": [{"title": x.title, "pub": x.publisher, "url": site.book_url(root, x), "image": x.image, "cover_url": x.cover_url, "alt": site.alt(x)} for x in others[:SAMEDAY_MAX]]}
+                           "books": [{"title": x.title, "pub": x.publisher, "url": site.book_url(root, x), "image": x.image, "il": x.img_link, "cover_url": x.cover_url, "alt": site.alt(x)} for x in others[:SAMEDAY_MAX]]}
         crumb = [(b.publisher, f"{root}publisher/{b.publisher_slug}/")]
         if b.series_id and vol:
             crumb.append((main, f"{root}series/{b.series_id}/"))
@@ -1515,14 +1529,14 @@ def build_series(site, w):
                 "md": md(latest.release) if latest.release else "未定", "dow": dow(latest.release) if latest.release else "", "url": site.book_url(root, latest),
                 "bubble": bubble, "on_sale": on_sale, "release_iso": latest.release.isoformat() if latest.release else None, "title_main": main, "volume": vol,
                 "date": f"{latest.release.year}.{latest.release.month}.{latest.release.day}" if latest.release else "未定",
-                "meta": lt_meta, "stores": site.stores(latest), "image": latest.image, "alt": site.alt(latest),
+                "meta": lt_meta, "stores": site.stores(latest), "image": latest.image, "il": latest.img_link, "alt": site.alt(latest),
             },
             "fav": {"id": sid, "name": info["name"], "url": f"/series/{sid}/"},
             "intro": intro.series(info["name"], vols, latest, status, site.today, latest.authors, fc if status != "完結" else None),
             "feed_url": f"{root}series/{sid}/feed.xml",
             "ical": calendar_links(site, sid),
             "forecast": fc if status != "完結" else None,
-            "volumes": [{"no": b.volume, "date": f"{b.release.year}.{b.release.month}.{b.release.day}" if b.release else "未定", "latest": b.id == latest.id, "url": site.book_url(root, b), "image": b.image, "cover_url": b.cover_url, "alt": site.alt(b), "asin": site.amazon_asin(b)} for b in reversed(vols)],
+            "volumes": [{"no": b.volume, "date": f"{b.release.year}.{b.release.month}.{b.release.day}" if b.release else "未定", "latest": b.id == latest.id, "url": site.book_url(root, b), "image": b.image, "il": b.img_link, "cover_url": b.cover_url, "alt": site.alt(b), "asin": site.amazon_asin(b)} for b in reversed(vols)],
             "cart": site.cart(),
         }
         page = page_defaults(
@@ -1907,7 +1921,7 @@ def ranking_items(site):
     books = [b for b in site.books if b.key in views and b.release and b.release >= since]
     books.sort(key=lambda b: (-views[b.key], b.release, b.id))
     return [{
-        "no": i, "url": f"/book/{b.key}/", "title": b.title, "image": b.image, "alt": site.alt(b),
+        "no": i, "url": f"/book/{b.key}/", "title": b.title, "image": b.image, "il": b.img_link, "alt": site.alt(b),
         "date": f"{b.release.month}.{b.release.day}発売", "price": f"¥{b.price:,}" if b.price else "",
     } for i, b in enumerate(books[:RANKING_COUNT], start=1)]
 
@@ -2122,7 +2136,7 @@ def build_search(site, w):
         stores = {s["kind"]: s["url"] for s in site.stores(b)}
         item = {
             "t": b.title, "p": b.publisher, "l": b.label or "", "a": site.author_text(b), "d": b.release.isoformat() if b.release else "",
-            "e": bool(b.has_ebook), **({"eo": 1} if b.ebook_only else {}), "u": f"../book/{b.key}/", "m": site.meta(b, ("author", "label", "price")), "s": stores, "f": order[b.id], "i": b.image, "ia": site.alt(b), "sr": b.series_id,
+            "e": bool(b.has_ebook), **({"eo": 1} if b.ebook_only else {}), "u": f"../book/{b.key}/", "m": site.meta(b, ("author", "label", "price")), "s": stores, "f": order[b.id], "i": b.image, **({"il": b.img_link} if b.img_link else {}), "ia": site.alt(b), "sr": b.series_id,
         }
         if b.id in sales_order:
             item["o"] = sales_order[b.id]
