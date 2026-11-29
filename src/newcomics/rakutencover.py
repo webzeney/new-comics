@@ -6,7 +6,7 @@ ISBN が分からない本でも、Amazon の照らし合わせで紙の本の A
 （書影を付けることを優先する。2026-11-06 運営者の判断）。この ISBN は問い合わせに使うだけで、books.isbn13 には入れない。
 出版社サイトの本の書名・価格などは変えない（CLAUDE.md の楽天ブックスAPIのルール）。
 まだ問い合わせていない本を、発売日の新しい順に 1 回あたり MAX_CHECKS 冊まで問い合わせる。
-見つからなかった本は RECHECK_DAYS 日たったら問い合わせ直す。
+書影が見つからなかった本は毎晩（COVER_RECHECK_HOURS 時間たったら）、紹介文が見つからなかった本は RECHECK_DAYS 日たったら問い合わせ直す。
 
 あわせて、紹介文（itemCaption）のない本も ISBN で問い合わせ、楽天の紹介文を付ける（books.rakuten_caption。
 書籍詳細ページに出す。2026-11-09 運営者の判断）。書影の補完が終わったあとの残りの時間で行う。
@@ -27,12 +27,13 @@ MAX_CHECKS = 600
 MAX_CAPTIONS = 1500
 TIME_LIMIT = 25 * 60
 RECHECK_DAYS = 30
+COVER_RECHECK_HOURS = 20  # 書影のない本は毎晩問い合わせ直す（Amazon の書影から楽天の書影に早く切り替えるため。2026-11-30 運営者の判断）
 PAPER_ASIN = "[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9X]"  # ISBN-10 の形の ASIN（B0… の ASIN は楽天に問い合わせられない）
 
 
 def targets(conn, now, limit):
     """問い合わせる本と、問い合わせに使う ISBN の組。"""
-    since = (now - timedelta(days=RECHECK_DAYS)).isoformat(timespec="seconds")
+    since = (now - timedelta(hours=COVER_RECHECK_HOURS)).isoformat(timespec="seconds")
     rows = conn.execute(
         """SELECT id, isbn13, asin FROM books
         WHERE (isbn13 IS NOT NULL OR asin GLOB ?) AND image_url IS NULL AND (rakuten_checked_at IS NULL OR rakuten_checked_at < ?)

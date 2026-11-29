@@ -46,7 +46,9 @@ class RakutenCoverTest(unittest.TestCase):
         self.assertEqual(hit["rakuten_url"], "https://books.rakuten.co.jp/rb/1/")
         self.assertEqual(hit["title_kana"], "サクヒン 1")
         self.assertEqual((hit["title"], hit["price"], hit["release_date"]), ("作品 1", 500, "2020-01-01"))
-        self.assertEqual(rakutencover.targets(self.conn, datetime(2026, 11, 3, tzinfo=db.JST), 10), [])
+        # 見つからなかった本は、同じ夜のうちは問い合わせ直さず、次の夜にまた問い合わせる
+        self.assertEqual(rakutencover.targets(self.conn, datetime(2026, 11, 2, 10, tzinfo=db.JST), 10), [])
+        self.assertEqual(rakutencover.targets(self.conn, datetime(2026, 11, 3, tzinfo=db.JST), 10), [(2, '9784091000028')])
 
     def test_isbnless_book_uses_amazon_asin(self):
         pid = self.conn.execute("SELECT id FROM publishers").fetchone()["id"]
