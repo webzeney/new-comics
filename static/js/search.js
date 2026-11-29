@@ -144,6 +144,7 @@ $('[data-field="pub"]', li).textContent = item.p;
 $('[data-field="title"]', li).textContent = item.t;
 var cover = $('.bookrow__image', li);
 if (cover && item.i) { var img = document.createElement('img'); img.src = item.i; img.alt = item.ia || ''; img.className = 'cover_photo'; img.loading = 'lazy'; cover.textContent = ''; cover.appendChild(img); }
+if (cover && item.il) { var coverLink = cover.closest('a'); if (coverLink) { coverLink.href = item.il; coverLink.rel = 'sponsored noopener'; coverLink.target = '_blank'; coverLink.setAttribute('data-ga-store', 'amazon'); coverLink.setAttribute('data-ga-cover', ''); } }
 $('[data-field="meta"]', li).textContent = item.m;
 if (!item.e || item.eo) $('[data-field="ebook"]', li).remove();
 if (!item.eo) $('[data-field="ebookonly"]', li).remove();

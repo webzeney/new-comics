@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "_parts.html" import ad, breadcrumb, store_buttons, release_bubble, cover_photo, alarm_dialog, rss_icon, kumiko %}
+{% from "_parts.html" import ad, breadcrumb, store_buttons, release_bubble, cover_photo, cover_href, alarm_dialog, rss_icon, kumiko %}
 {% block content %}
 <section aria-labelledby="book-title" class="panel panel--head">
 {{ breadcrumb(crumbs, 'breadcrumb--wide') }}
@@ -161,7 +161,7 @@
 <li class="slider__item">
 {% if v.cover_url %}
 <div class="slider__link">
-<a href="{{ v.url }}" class="cover_link"><span class="cover">{{ cover_photo(v.image, v.alt) }}</span></a>
+<a {{ cover_href(v) }} class="cover_link"><span class="cover">{{ cover_photo(v.image, v.alt) }}</span></a>
 <a href="{{ v.url }}" class="slider__label">{{ v.label }}</a>
 </div>
 {% else %}
@@ -200,7 +200,7 @@
 {% for b in sameday.books %}
 {% if b.cover_url %}
 <div class="sameday__item">
-<a href="{{ b.url }}" class="cover_link"><span class="cover">{{ cover_photo(b.image, b.alt) }}</span></a>
+<a {{ cover_href(b) }} class="cover_link"><span class="cover">{{ cover_photo(b.image, b.alt) }}</span></a>
 <a href="{{ b.url }}" class="sameday__text">
 <span class="sameday__pub">{{ b.pub }}</span>
 <span class="sameday__title">{{ b.title }}</span>
@@ -228,11 +228,21 @@
 </div>
 <div class="sameday">
 {% for b in works.books %}
+{% if b.il %}
+<div class="sameday__item">
+<a {{ cover_href(b) }} class="cover_link"><span class="cover">{{ cover_photo(b.image, b.alt) }}</span></a>
+<a href="{{ b.url }}" class="sameday__text">
+<span class="sameday__pub">{{ b.sub }}</span>
+<span class="sameday__title">{{ b.title }}</span>
+</a>
+</div>
+{% else %}
 <a href="{{ b.url }}" class="sameday__item">
 <span class="cover">{{ cover_photo(b.image, b.alt) }}</span>
 <span class="sameday__pub">{{ b.sub }}</span>
 <span class="sameday__title">{{ b.title }}</span>
 </a>
+{% endif %}
 {% endfor %}
 </div>
 </section>

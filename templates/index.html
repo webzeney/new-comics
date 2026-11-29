@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "_parts.html" import ad, arrow, store_tiles, kind_badge, cover_photo, kumiko, kumiko_name, update_detail %}
+{% from "_parts.html" import ad, arrow, store_tiles, kind_badge, cover_photo, cover_href, kumiko, kumiko_name, update_detail %}
 {% block content %}
 <div aria-label="本日発売" class="ticker">
 <span class="ticker__label">TODAY</span>
@@ -94,16 +94,27 @@
 <div class="pickup__slides">
 {% for p in pickup %}
 <article class="pickup__slide" data-pick-slide{% if not loop.first %} hidden{% endif %}>
+{% if p.il %}
+<div class="pickup__link">
+<a {{ cover_href(p) }} class="pickup__cover">{{ cover_photo(p.image, p.alt) }}</a>
+<a href="{{ p.url }}" class="pickup__body cover_text">
+{% else %}
 <a href="{{ p.url }}" class="pickup__link">
 <span class="pickup__cover">{{ cover_photo(p.image, p.alt) }}</span>
 <span class="pickup__body">
+{% endif %}
 <span class="pickup__status{% if p.on_sale %} pickup__status--sale{% endif %}">{{ p.status }}</span>
 <span class="pickup__name">{{ p.title }}</span>
 <span class="pickup__meta">{{ p.author }}</span>
 <span class="pickup__meta">{{ p.pub }}{% if p.label %}・{{ p.label }}{% endif %}</span>
 <span class="pickup__date">{{ p.date }}発売</span>
+{% if p.il %}
+</a>
+</div>
+{% else %}
 </span>
 </a>
+{% endif %}
 </article>
 {% endfor %}
 </div>
@@ -163,7 +174,7 @@
 {% endif %}
 {% for b in r.books %}
 <article class="card{% if loop.index > r.base %} card--off{% endif %}">
-<a href="{{ b.url }}" class="card__cover">
+<a {{ cover_href(b) }} class="card__cover">
 <div class="card__image">{{ cover_photo(b.image, b.alt) }}</div>
 <span class="card__bubble{% if b.bubble_kind %} card__bubble--{{ b.bubble_kind }}{% endif %}">{{ b.bubble }}</span>
 </a>

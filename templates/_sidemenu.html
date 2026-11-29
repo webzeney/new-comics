@@ -1,3 +1,4 @@
+{% from "_parts.html" import cover_href %}
 <aside aria-label="サイドメニュー" class="sidemenu">
 <a href="{{ root or './' }}" class="sidemenu__logo">
 <img src="{{ root or './' }}assets/img/logo.png" width="180" height="180" alt="" class="sidemenu__mark">
@@ -22,7 +23,7 @@
 <ol class="ranking">
 {% for r in site.ranking %}
 <li class="ranking__item">
-<a href="{{ r.url }}" class="ranking__cover"><span class="ranking__no ranking__no--{{ r.no }}">{{ r.no }}</span>{% if r.image %}<img src="{{ r.image }}" alt="{{ r.alt }}" class="ranking__image" loading="lazy">{% endif %}</a>
+<a {{ cover_href(r) }} class="ranking__cover"><span class="ranking__no ranking__no--{{ r.no }}">{{ r.no }}</span>{% if r.image %}<img src="{{ r.image }}" alt="{{ r.alt }}" class="ranking__image" loading="lazy">{% endif %}</a>
 <div class="ranking__info">
 <a href="{{ r.url }}" class="ranking__name">{{ r.title }}</a>
 <span class="ranking__date">{{ r.date }}</span>

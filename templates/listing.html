@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "_parts.html" import ad, breadcrumb, bookrow, rss_icon, kumiko, cover_photo %}
+{% from "_parts.html" import ad, breadcrumb, bookrow, rss_icon, kumiko, cover_photo, cover_href %}
 {% macro date_groups(dates) %}
 {% for g in dates %}
 <div class="group">
@@ -52,7 +52,7 @@
 <ol class="next_books__list">
 {% for b in next_books.books %}
 <li class="next_books__item">
-<a href="{{ b.url }}" class="next_books__cover cover_link"><span class="cover">{{ cover_photo(b.image, b.alt) }}</span></a>
+<a {{ cover_href(b) }} class="next_books__cover cover_link"><span class="cover">{{ cover_photo(b.image, b.alt) }}</span></a>
 <span class="next_books__rank">No.<span class="en">{{ loop.index }}</span></span>
 <a href="{{ b.url }}" class="next_books__name">{{ b.title }}</a>
 {% if b.store %}<a href="{{ b.store.url }}" data-ga-store="{{ b.store.kind }}" class="next_books__button" aria-label="{{ b.store.name }}で{{ '購入' if next_books.today else '予約' }}" rel="sponsored noopener" target="_blank">{{ b.store.short if b.store.kind != 'amazon' else 'Amazon' }}で{{ '買う' if next_books.today else '予約' }}</a>{% endif %}
