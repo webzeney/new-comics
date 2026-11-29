@@ -60,7 +60,7 @@
 ## Amazon Creators API のルール
 
 - 認証情報は GitHub の Secrets（AMAZON_CREATORS_ID・AMAZON_CREATORS_SECRET）から読む。リクエストは 1 秒に 1 回以下
-- Amazon から取った情報は、Amazon の商品ページへのリンク（ASIN）と、書籍詳細ページのメインの書影にだけ使う。書名・価格・発売日などの項目は埋めない
+- Amazon から取った情報は、Amazon の商品ページへのリンク（ASIN）と、書影（書籍詳細ページのメインの書影と、楽天の書影がない本の書影）にだけ使う。書名・価格・発売日などの項目は埋めない
   - 電子版ありの本と、電子版の有無が分からない本：Kindle版の ASIN（`books.kindle_asin`）。有無が分からない本は、Kindle版が見つかったときだけ Kindle のボタンを出す（2026-11-06 運営者の判断）
   - ISBN の分からない本：紙の本の ASIN（`books.asin`）
   - ISBN の分かる本：ISBN-10 の商品ページ（/dp/ISBN-10）が Amazon にあるかを確かめる（`books.amazon_isbn_ok`）。ない本は ISBN-13 で探し、EAN が同じ紙の本の ASIN（`books.asin`）にリンクする。それもなければ ISBN の検索ページにする（2026-11-09）
