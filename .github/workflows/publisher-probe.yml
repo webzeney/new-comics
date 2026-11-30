@@ -73,6 +73,8 @@ jobs:
               tabs = soup.find_all(attrs={"role": "tabpanel"})
               print("upcoming の文字:", sorted(set(re.findall(r"upcoming[^\"\\ ]{0,60}", r.text)))[:30])
               print("月の値:", sorted(set(re.findall(r"(?:month|yearMonth|ym|targetMonth|releaseMonth)[\\\"':=]{1,6}[^,}\\\"]{1,20}", r.text)))[:30])
+              print("2027 の数:", len(re.findall(r"2027", r.text)), [m.group(0) for m in re.finditer(r".{0,150}2027.{0,150}", r.text)][:4])
+              print("isbn キー:", len(re.findall(r"97842530\d{5}", r.text)), "別の書き方:", sorted(set(re.findall(r"\\\"(\w*(?:[Dd]ate|[Mm]onth)\w*)\\\"", r.text)))[:20])
               print("tabpanel の数", len(tabs), [len(t.find_all("a", href=re.compile("/books/"))) for t in tabs])
               for a in books[:6]:
                   print("本:", a["href"], "|", a.get_text(" | ", strip=True)[:200])
