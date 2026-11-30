@@ -1,0 +1,54 @@
+name: 出版社サイトの作りの確認（手動）
+
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: 確かめるページ（空白区切り。robots.txt に従い、同じホストは3秒以上あける）
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests beautifulsoup4 lxml
+      - name: 確認
+        env:
+          PYTHONPATH: src
+          URLS: ${{ inputs.urls }}
+        run: |
+          python3 - <<'PY'
+          import os, re, collections, requests
+          from bs4 import BeautifulSoup
+          from newcomics.http import PoliteClient, USER_AGENT
+          c = PoliteClient()
+          for url in os.environ["URLS"].split():
+              print("=====", url)
+              if not c._robots_for(url).can_fetch(USER_AGENT, url):
+                  print("robots.txt で取得できません"); continue
+              c._wait(re.sub(r"^https?://([^/]+).*", r"\1", url))
+              try:
+                  r = c.session.get(url, timeout=30)
+              except Exception as e:
+                  print("接続できません", type(e).__name__, e); continue
+              print("HTTP", r.status_code, "最終URL", r.url, "大きさ", len(r.content), "種類", r.headers.get("content-type"))
+              for h in r.history: print("  転送", h.status_code, h.headers.get("location"))
+              r.encoding = r.apparent_encoding
+              soup = BeautifulSoup(r.text, "lxml")
+              print("title:", soup.title.get_text(strip=True) if soup.title else None)
+              cls = collections.Counter(k for el in soup.find_all(class_=True) for k in el.get("class"))
+              print("よく出るクラス:", cls.most_common(40))
+              hrefs = [a["href"] for a in soup.find_all("a", href=True)]
+              print("リンクの数", len(hrefs), "書籍らしいリンク", [h for h in hrefs if re.search(r"/comics/\d", h)][:8])
+              print("div.book の数", len(soup.select("div.book")), ".date の数", len(soup.select(".date")))
+              body = soup.body.get_text(" ", strip=True)[:400] if soup.body else ""
+              print("本文の頭:", body)
+          PY
