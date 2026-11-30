@@ -61,6 +61,13 @@ jobs:
               nav = [a["href"] for a in soup.find_all("a", href=True) if "page=" in a["href"]]
               print("ページ送り:", nav[:10])
               print("div.book の数", len(soup.select("div.book")), ".date の数", len(soup.select(".date")))
+              seq = []
+              for a in books:
+                  sp = a.find("span")
+                  seq.append((sp.get_text(strip=True) if sp and re.fullmatch(r"\d{1,2}", sp.get_text(strip=True)) else "-") + ("P" if re.search(r"/books/97[89]", a["href"]) else "E"))
+              print("日付の並び:", " ".join(seq))
+              tabs = soup.find_all(attrs={"role": "tabpanel"})
+              print("tabpanel の数", len(tabs), [len(t.find_all("a", href=re.compile("/books/"))) for t in tabs])
               for a in books[:6]:
                   print("本:", a["href"], "|", a.get_text(" | ", strip=True)[:200])
               for el in soup.find_all(["h2", "h3", "h4", "button", "section"]):
