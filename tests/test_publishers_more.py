@@ -83,21 +83,27 @@ if __name__ == "__main__":
 
 from newcomics.fetchers import akitashoten, futabasha, hakusensha  # noqa: E402
 
-AKITA_LIST = """
-<div class="releaseDate">11月6日発売</div>
-<div class="line soon clear">
-<div class="book"><a href="/comics/4253019242" class="clear"><div class="bookInfo"><h2>僕の心のヤバイやつ【特装…</h2><span class="">マルチメディア</span><span class="authorName">桜井のりお</span><span class="date">発売日：2026.11.06</span></div></a></div>
-<div class="book"><a href="/comics/4253019234" class="clear"><div class="bookInfo"><h2>僕の心のヤバイやつ 第14…</h2><span class="boys">少年チャンピオン・コミックス…</span><span class="authorName">桜井のりお</span><span class="date">発売日：2026.11.06</span></div></a></div>
+AKITA_UPCOMING = """
+<button role="tab" aria-selected="true">12 月</button><button role="tab" aria-selected="false">1 月</button>
+<div role="tabpanel">
+<div><a href="/books/9784253021098"><div><span>4</span><span>（金）</span></div><div><h3>エロイカより愛をこめて Perfect Edition 第1巻</h3><p>青池保子</p></div></a></div>
+<div><a href="/books/2530000D029408001000"><div><span>8</span><span>（火）</span></div><div><h3>写真集 [電子版]</h3></div></a></div>
+<div><a href="/books/9784253020596"><div></div><div><h3>火喰鳥 羽州ぼろ鳶組 第7巻</h3></div></a></div>
 </div>
 """
 
+AKITA_NEW = """
+<div><a href="/books/2530099023239006000"><div>試し読み 電子版</div><p>2026/11/27</p><p>発売</p></a></div>
+<div><a href="/books/9784253021005"><div>試し読み 紙版</div><h3>運送屋のおっさ…？〜 第5巻</h3><p>2026/11/27</p><p>発売</p></a></div>
+"""
+
 AKITA_DETAIL = """
-<html><head><title>僕の心のヤバイやつ 第14巻 | 秋田書店</title></head><body>
-<h1><img alt="秋田書店"></h1><h1>僕の心のヤバイやつ 第14巻</h1>
-<div class="contents clear"><div class="detailSide"><ul class="clear">
-<li> 著者：<a href="#">桜井のりお</a> </li><li> 定価：649円 (10%税込) </li><li> ISBN：978-4-253-01923-1 </li>
-<li> レーベル：<a href="#">少年チャンピオン・コミックス（チャンピオンクロス）</a> </li><li> シリーズ：<a href="#">僕の心のヤバイやつ</a> </li></ul></div>
-<div class="imageSide"><div class="date"> 発売日：2026.11.06 </div></div></div></body></html>
+<html><head><title>売れ残りの奴隷エルフを拾ったので、娘にすることにした 第5巻 | 秋田書店の本</title></head><body>
+<div class="px-5"><div class="flex flex-col gap-1.5 mb-4"><div class="flex justify-between"><div class="flex flex-col gap-1.5">
+<h1>売れ残りの奴隷エルフを拾ったので、娘にすることにした 第5巻</h1>
+<p><a href="/search?author=a">遥透子</a><span> / </span><a href="/search?author=b">澤村明</a></p></div><button><p>シェア</p></button></div>
+<span>ヤングチャンピオン・コミックス（ヤンチャンWeb）</span></div>
+<p>あらすじ</p><p>2026/11/27発売</p><p>定価：880円 (10%税込)</p><p>ISBN：9784253020954</p></div></body></html>
 """
 
 FUTABA_CAL = """{"books":{"book_informations":[
@@ -124,21 +130,26 @@ HAKU_DETAIL = """
 
 
 class AkitaTest(unittest.TestCase):
-    def test_list(self):
-        items = akitashoten.parse_list(AKITA_LIST)
-        self.assertEqual([i["code"] for i in items], ["4253019242", "4253019234"])
-        self.assertTrue(items[0]["excluded"])
-        self.assertFalse(items[1]["excluded"])
-        self.assertEqual(items[1]["release_date"], "2026-11-06")
+    def test_upcoming(self):
+        from datetime import date
+        items = akitashoten.parse_upcoming(AKITA_UPCOMING, date(2026, 12, 1))
+        self.assertEqual([(i["code"], i["release_date"]) for i in items], [("9784253021098", "2026-12-04"), ("9784253020596", "2026-12-08")])
+        self.assertEqual(akitashoten.parse_upcoming(AKITA_UPCOMING.replace("12 月", "1 月", 1), date(2026, 12, 1))[0]["release_date"], "2027-01-04")
+
+    def test_new(self):
+        self.assertEqual(akitashoten.parse_new(AKITA_NEW), [{"code": "9784253021005", "url": "https://www.akitashoten.co.jp/books/9784253021005", "release_date": "2026-11-27"}])
 
     def test_detail(self):
         d = akitashoten.parse_detail(AKITA_DETAIL)
-        self.assertEqual(d["title"], "僕の心のヤバイやつ 第14巻")
-        self.assertEqual(d["isbn13"], "9784253019231")
-        self.assertEqual(d["price"], 649)
-        self.assertEqual(d["label"], "少年チャンピオン・コミックス（チャンピオンクロス）")
-        self.assertEqual(d["release_date"], "2026-11-06")
+        self.assertEqual(d["title"], "売れ残りの奴隷エルフを拾ったので、娘にすることにした 第5巻")
+        self.assertEqual(d["isbn13"], "9784253020954")
+        self.assertEqual(d["price"], 880)
+        self.assertEqual(d["label"], "ヤングチャンピオン・コミックス（ヤンチャンWeb）")
+        self.assertEqual(d["release_date"], "2026-11-27")
+        self.assertEqual([a["name"] for a in d["authors"]], ["遥透子", "澤村明"])
 
+    def test_isbn10(self):
+        self.assertEqual(akitashoten.isbn13_to_10("9784253019231"), "4253019234")
 
 class FutabaTest(unittest.TestCase):
     def test_calendar(self):
