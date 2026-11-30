@@ -49,6 +49,17 @@ jobs:
               hrefs = [a["href"] for a in soup.find_all("a", href=True)]
               print("リンクの数", len(hrefs), "書籍らしいリンク", [h for h in hrefs if re.search(r"/comics/\d", h)][:8])
               print("リンク:", sorted(set(hrefs))[:150])
+              books = [a for a in soup.find_all("a", href=True) if re.search(r"/books/\w{10,}", a["href"])]
+              print("本のリンクの数", len(books))
+              for a in books[:2]:
+                  el = a
+                  for _ in range(3):
+                      if el.parent is not None: el = el.parent
+                  print("本のまわりのHTML:", re.sub(r"\s+", " ", str(el))[:2500])
+              m = re.search(r"__NEXT_DATA__|self.__next_f|application/ld\+json|data-page=", r.text)
+              print("埋め込みデータ:", m.group(0) if m else None)
+              nav = [a["href"] for a in soup.find_all("a", href=True) if "page=" in a["href"]]
+              print("ページ送り:", nav[:10])
               print("div.book の数", len(soup.select("div.book")), ".date の数", len(soup.select(".date")))
               body = soup.body.get_text(" ", strip=True)[:400] if soup.body else ""
               print("本文の頭:", body)
