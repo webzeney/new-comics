@@ -61,6 +61,15 @@ jobs:
               nav = [a["href"] for a in soup.find_all("a", href=True) if "page=" in a["href"]]
               print("ページ送り:", nav[:10])
               print("div.book の数", len(soup.select("div.book")), ".date の数", len(soup.select(".date")))
+              for a in books[:6]:
+                  print("本:", a["href"], "|", a.get_text(" | ", strip=True)[:200])
+              for el in soup.find_all(["h2", "h3", "h4", "button", "section"]):
+                  t = el.get_text(" ", strip=True)
+                  if len(t) <= 20 and el.name != "h3":
+                      print("見出し:", el.name, el.get("id"), el.get("role"), el.get("aria-controls"), t)
+              raw = r.text
+              i = raw.find("/books/", raw.find("発売予定"))
+              print("月の区切り:", [m.group(0) for m in re.finditer(r"20\d\d[年/.-]\s*\d{1,2}\s*月?|\d{1,2}\s*月", re.sub(r"<[^>]+>", " ", raw))][:40])
               body = soup.body.get_text(" ", strip=True)[:400] if soup.body else ""
               print("本文の頭:", body)
           PY
