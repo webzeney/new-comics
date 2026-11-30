@@ -27,7 +27,7 @@ UPCOMING_URL = BASE + "/books/upcoming"
 NEW_URL = BASE + "/books/new?page={page}"
 MAX_PAGES = 30
 BOOK = re.compile(r"^/books/(97[89]\d{10})$")
-EXCLUDED_LABEL = re.compile(r"マルチメディア|一般書|新書|声優パラダイス")
+EXCLUDED_LABEL = re.compile(r"マルチメディア|一般書|新書|声優パラダイス|^書籍扱い$")  # 「書籍扱い」は写真集などの漫画ではない本（「書籍扱いコミックス」は漫画）
 
 
 def isbn13_to_10(code):
