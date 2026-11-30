@@ -37,5 +37,8 @@ jobs:
           c = sqlite3.connect("data/newcomics.sqlite"); c.row_factory = sqlite3.Row
           pub = os.environ["PUB"]
           for r in c.execute("SELECT * FROM fetch_runs WHERE source = ? ORDER BY id DESC LIMIT 1", (pub,)): print(dict(r))
+          run = c.execute("SELECT started_at FROM fetch_runs WHERE source = ? ORDER BY id DESC LIMIT 1", (pub,)).fetchone()
+          if run:
+              for r in c.execute("SELECT kind, COUNT(*) n FROM change_log WHERE detected_at >= ? GROUP BY kind", (run[0],)): print("変化:", dict(r))
           for r in c.execute("SELECT substr(release_date,1,7) m, COUNT(*) n, SUM(isbn13 IS NOT NULL) isbn, SUM(label_id IS NOT NULL) label, SUM(authors != '[]') authors, SUM(price IS NOT NULL) price FROM books WHERE source_key LIKE ? GROUP BY m ORDER BY m DESC LIMIT 4", (pub + ":%",)): print(dict(r))
           PY
