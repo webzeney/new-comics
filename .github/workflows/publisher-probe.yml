@@ -41,6 +41,10 @@ jobs:
                   print("接続できません", type(e).__name__, e); continue
               print("HTTP", r.status_code, "最終URL", r.url, "大きさ", len(r.content), "種類", r.headers.get("content-type"))
               for h in r.history: print("  転送", h.status_code, h.headers.get("location"))
+              if "javascript" in (r.headers.get("content-type") or ""):
+                  for m in re.finditer(r".{0,120}(?:/api/|fetch\(|searchParams|month|月).{0,160}", r.text):
+                      print("JS:", m.group(0))
+                  continue
               r.encoding = r.apparent_encoding
               soup = BeautifulSoup(r.text, "lxml")
               print("title:", soup.title.get_text(strip=True) if soup.title else None)
