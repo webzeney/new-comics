@@ -1,0 +1,41 @@
+name: 出版社サイトの取得の試し（手動・保存しない）
+
+on:
+  workflow_dispatch:
+    inputs:
+      publisher:
+        description: 出版社（fetchers の SLUG）
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  dryrun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATA_REPO: ${{ github.repository_owner }}/new-comics-data
+      DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+      PUB: ${{ inputs.publisher }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: データベースの取り出し（非公開リポジトリ。結果は保存しない）
+        run: git clone --quiet --depth 1 "https://x-access-token:${DATA_REPO_TOKEN}@github.com/${DATA_REPO}.git" data
+      - name: 取得（コピーしたデータベースにだけ書く）
+        env:
+          PYTHONPATH: src
+        run: python -m newcomics.fetch --publisher "$PUB" --db data/newcomics.sqlite || true
+      - name: 件数のまとめ（書名は出さない）
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3
+          c = sqlite3.connect("data/newcomics.sqlite"); c.row_factory = sqlite3.Row
+          pub = os.environ["PUB"]
+          for r in c.execute("SELECT * FROM fetch_runs WHERE source = ? ORDER BY id DESC LIMIT 1", (pub,)): print(dict(r))
+          for r in c.execute("SELECT substr(release_date,1,7) m, COUNT(*) n, SUM(isbn13 IS NOT NULL) isbn, SUM(label_id IS NOT NULL) label, SUM(authors != '[]') authors, SUM(price IS NOT NULL) price FROM books WHERE source_key LIKE ? GROUP BY m ORDER BY m DESC LIMIT 4", (pub + ":%",)): print(dict(r))
+          PY
