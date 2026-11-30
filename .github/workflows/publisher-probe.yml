@@ -48,6 +48,7 @@ jobs:
               print("よく出るクラス:", cls.most_common(40))
               hrefs = [a["href"] for a in soup.find_all("a", href=True)]
               print("リンクの数", len(hrefs), "書籍らしいリンク", [h for h in hrefs if re.search(r"/comics/\d", h)][:8])
+              print("リンク:", sorted(set(hrefs))[:150])
               print("div.book の数", len(soup.select("div.book")), ".date の数", len(soup.select(".date")))
               body = soup.body.get_text(" ", strip=True)[:400] if soup.body else ""
               print("本文の頭:", body)
