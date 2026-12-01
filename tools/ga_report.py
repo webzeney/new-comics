@@ -166,6 +166,51 @@ def post_issue(title, body):
     print("Issue を作りました：#", r.json().get("number"))
 
 
+def multi(client, prop, start, end, dims, metrics, limit=100, order=None):
+    """いくつかの指標をまとめて取る（行ごとに {次元: 値, 指標: 数}）。"""
+    from google.analytics.data_v1beta.types import DateRange, Dimension, Metric, OrderBy, RunReportRequest
+    req = RunReportRequest(
+        property=f"properties/{prop}", date_ranges=[DateRange(start_date=start, end_date=end)],
+        dimensions=[Dimension(name=d) for d in dims], metrics=[Metric(name=m) for m in metrics], limit=limit,
+        order_bys=[OrderBy(dimension=OrderBy.DimensionOrderBy(dimension_name=order))] if order else
+        [OrderBy(metric=OrderBy.MetricOrderBy(metric_name=metrics[0]), desc=True)],
+    )
+    rows = []
+    for r in client.run_report(req).rows:
+        row = {d: v.value for d, v in zip(dims, r.dimension_values)}
+        row.update({m: float(v.value) for m, v in zip(metrics, r.metric_values)})
+        rows.append(row)
+    return rows
+
+
+def traffic(prop, month):
+    """アクセスの内訳（日ごと・流入元・入口のページ・端末・新規と再訪問）。非公開リポジトリに JSON で保存する。"""
+    from google.analytics.data_v1beta import BetaAnalyticsDataClient
+    client = BetaAnalyticsDataClient(credentials=credentials())
+    y, m = map(int, month.split("-"))
+    start = date(y, m, 1)
+    end = date(y + (m == 12), m % 12 + 1, 1) - timedelta(days=1)
+    prev_end = start - timedelta(days=1)
+    prev_start = prev_end.replace(day=1)
+    s, e = start.isoformat(), end.isoformat()
+    base = ["activeUsers", "newUsers", "sessions", "screenPageViews", "engagedSessions", "userEngagementDuration"]
+    out = {
+        "month": month,
+        "total": multi(client, prop, s, e, [], base),
+        "prev_total": multi(client, prop, prev_start.isoformat(), prev_end.isoformat(), [], base),
+        "daily": multi(client, prop, s, e, ["date"], ["activeUsers", "sessions", "screenPageViews"], order="date"),
+        "channels": multi(client, prop, s, e, ["sessionDefaultChannelGroup"], ["sessions", "activeUsers", "engagedSessions"]),
+        "sources": multi(client, prop, s, e, ["sessionSource", "sessionMedium"], ["sessions", "activeUsers"], limit=20),
+        "landing": multi(client, prop, s, e, ["landingPage"], ["sessions", "activeUsers", "engagedSessions"], limit=30),
+        "pages": multi(client, prop, s, e, ["pagePath"], ["screenPageViews", "activeUsers"], limit=30),
+        "devices": multi(client, prop, s, e, ["deviceCategory"], ["activeUsers", "sessions"]),
+        "new_returning": multi(client, prop, s, e, ["newVsReturning"], ["activeUsers", "sessions"]),
+        "weekday": multi(client, prop, s, e, ["dayOfWeekName"], ["sessions", "activeUsers"]),
+        "hour": multi(client, prop, s, e, ["hour"], ["sessions"], limit=24, order="hour"),
+    }
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--month", help="YYYY-MM（省略すると先月）")
@@ -185,6 +230,15 @@ def main():
         first = date.today().replace(day=1) - timedelta(days=1)
         month = f"{first.year}-{first.month:02d}"
     title, body = report(prop, month)
+    if args.out_dir:
+        from pathlib import Path
+        tpath = Path(args.out_dir) / f"{month}-traffic.json"
+        tpath.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            tpath.write_text(json.dumps(traffic(prop, month), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            print("保存しました：", tpath.name)
+        except Exception as exc:  # noqa: BLE001
+            print("アクセスの内訳は取れませんでした：", type(exc).__name__)
     if args.print:
         print(body)
     elif args.out_dir:
