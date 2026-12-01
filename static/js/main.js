@@ -395,14 +395,16 @@ es.forEach(function (e) { bar.classList.toggle('buy_bar--show', !e.isIntersectin
 }).observe(buy);
 }
 
-/* 本のページ：ベタがときどき左下から顔を出す（5回に1回。夜10時〜朝6時は出ない。閉じたらその日はもう出さない） */
+/* 本のページ・トップ・一覧のページ：ベタがときどき左下から顔を出す（5回に1回。夜10時〜朝6時は出ない。閉じたらその日はもう出さない） */
 function initBeta() {
 var box = $('[data-beta]');
 if (!box || kumikoNight()) return;
 var day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
 try { if (localStorage.getItem('nc_beta_closed') === day) return; } catch (e) {}
 if (Math.random() >= 0.2) return;
-var lines = ['今日の新刊、もう見た？', 'この本、気になるの？', '次の巻も楽しみだね', 'お気に入りに入れておくと、新刊を見逃さないよ', 'こはるのお散歩、まだかなぁ', 'この表紙、いいにおいがしそう'];
+var lines = box.getAttribute('data-beta-kind') === 'book'
+? ['今日の新刊、もう見た？', 'この本、気になるの？', '次の巻も楽しみだね', 'お気に入りに入れておくと、新刊を見逃さないよ', 'こはるのお散歩、まだかなぁ', 'この表紙、いいにおいがしそう']
+: ['今日の新刊、もう見た？', '気になる本、見つかった？', 'お気に入りに入れておくと、新刊を見逃さないよ', 'こはるのお散歩、まだかなぁ', '新刊、いっぱいだね', 'カレンダーに入れておくと便利だよ'];
 var faces = ['normal', 'happy', 'tilt', 'wink'];
 var img = $('[data-beta-image]', box);
 var text = $('[data-beta-text]', box);

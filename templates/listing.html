@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "_parts.html" import ad, breadcrumb, bookrow, rss_icon, kumiko, cover_photo, cover_href %}
+{% from "_parts.html" import beta_peek, ad, breadcrumb, bookrow, rss_icon, kumiko, cover_photo, cover_href %}
 {% macro date_groups(dates) %}
 {% for g in dates %}
 <div class="group">
@@ -127,4 +127,5 @@
 </section>
 {% endif %}
 {{ ad() -}}
+{{ beta_peek(root) }}
 {% endblock %}

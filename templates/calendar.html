@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "_parts.html" import ad, breadcrumb, stat, bookrow, cart_intro, cart_bar, kumiko %}
+{% from "_parts.html" import beta_peek, ad, breadcrumb, stat, bookrow, cart_intro, cart_bar, kumiko %}
 {% block content %}
 <section aria-labelledby="cal-title" class="panel panel--head calendar" data-calendar data-selected="{{ selected.day }}">
 {{ breadcrumb(crumbs, 'breadcrumb--pc') }}
@@ -146,4 +146,5 @@
 </template>
 <script type="application/json" id="calendar-data">{{ calendar_json|safe }}</script>
 {{ cart_bar(cart) }}
+{{ beta_peek(root, True) }}
 {% endblock %}

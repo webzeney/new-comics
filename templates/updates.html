@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "_parts.html" import ad, breadcrumb, kind_badge, kumiko, update_detail %}
+{% from "_parts.html" import beta_peek, ad, breadcrumb, kind_badge, kumiko, update_detail %}
 {% block content %}
 <section aria-labelledby="upd-title" class="panel panel--head">
 {{ breadcrumb(crumbs) }}
@@ -52,4 +52,5 @@
 {% endif %}
 </section>
 {{ ad() -}}
+{{ beta_peek(root) }}
 {% endblock %}

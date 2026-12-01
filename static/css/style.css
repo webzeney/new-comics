@@ -288,6 +288,7 @@ a.kumiko__name:hover{background:#D9483B}
 .beta_peek{position:fixed;left:12px;bottom:0;z-index:30;display:flex;align-items:flex-end;gap:8px;transform:translateY(110%);transition:transform .4s}
 .beta_peek[hidden]{display:none}
 .beta_peek--show{transform:none}
+.beta_peek--raise{bottom:72px}
 .beta_peek__button{padding:0;border:0;background:none;cursor:pointer}
 .beta_peek__image{display:block;width:72px;height:auto;transform:translateY(14px)}
 .beta_peek__bubble{position:relative;margin:0 0 28px;padding:8px 28px 8px 12px;border:2px solid #222222;border-radius:14px;background:#FFFFFF;box-shadow:2px 2px 0 #222222;max-width:220px;font-size:12px;font-weight:700;line-height:1.6}
