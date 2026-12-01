@@ -27,7 +27,7 @@ MAX_CHECKS = 600
 MAX_CAPTIONS = 1500
 TIME_LIMIT = 25 * 60
 RECHECK_DAYS = 30
-COVER_RECHECK_HOURS = 20  # 書影のない本は毎晩問い合わせ直す（Amazon の書影から楽天の書影に早く切り替えるため。2026-11-30 運営者の判断）
+COVER_RECHECK_HOURS = 20  # 書影のない本と、楽天の仮の表紙（.gif）の本は毎晩問い合わせ直す（Amazon の書影から楽天の書影に早く切り替えるため。2026-11-30 運営者の判断）
 PAPER_ASIN = "[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9X]"  # ISBN-10 の形の ASIN（B0… の ASIN は楽天に問い合わせられない）
 
 
@@ -36,7 +36,7 @@ def targets(conn, now, limit):
     since = (now - timedelta(hours=COVER_RECHECK_HOURS)).isoformat(timespec="seconds")
     rows = conn.execute(
         """SELECT id, isbn13, asin FROM books
-        WHERE (isbn13 IS NOT NULL OR asin GLOB ?) AND image_url IS NULL AND (rakuten_checked_at IS NULL OR rakuten_checked_at < ?)
+        WHERE (isbn13 IS NOT NULL OR asin GLOB ?) AND (image_url IS NULL OR image_url LIKE '%.gif') AND (rakuten_checked_at IS NULL OR rakuten_checked_at < ?)
         ORDER BY (rakuten_checked_at IS NOT NULL), release_date DESC, id
         LIMIT ?""",
         (PAPER_ASIN, since, limit),
@@ -50,9 +50,10 @@ def targets(conn, now, limit):
 
 
 def apply(conn, book_id, rec, checked_at):
-    """見つかった本に書影・リンク・読み仮名を付ける。もとから入っている値は変えない。"""
+    """見つかった本に書影・リンク・読み仮名を付ける。もとから入っている値は変えない。
+    ただし書影が楽天の仮の表紙（書名と著者名だけの .gif の画像）のときは、楽天の新しい書影に取り替える（2026-12-02 運営者の判断）。"""
     conn.execute(
-        "UPDATE books SET image_url = COALESCE(image_url, ?), rakuten_url = COALESCE(rakuten_url, ?), "
+        "UPDATE books SET image_url = CASE WHEN image_url IS NULL OR image_url LIKE '%.gif' THEN COALESCE(?, image_url) ELSE image_url END, rakuten_url = COALESCE(rakuten_url, ?), "
         "title_kana = COALESCE(title_kana, ?), rakuten_caption = COALESCE(rakuten_caption, ?), rakuten_checked_at = ?, caption_checked_at = ? WHERE id = ?",
         (rec.image_url, rec.rakuten_url, rec.title_kana, rec.caption, checked_at, checked_at, book_id),
     )
