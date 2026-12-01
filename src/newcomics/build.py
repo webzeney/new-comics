@@ -1352,6 +1352,21 @@ def author_works(site, root, b):
     }
 
 
+def latest_title(b, main, vol, volumes):
+    """タイトル用の書名。作品のいちばん新しい巻（データベースにある巻の中で巻数が最大）は「作品名 最新刊N巻」にする。
+    「作品名 最新刊」で探す人に合わせる（2026-12-02 運営者の判断）。特装版など、書名が「作品名 N巻」の形にならない本は変えない。"""
+    name = display_title(b, main, vol)
+    nums = [int(x.volume) for x in volumes if str(x.volume or "").isdigit()]
+    if not (main and vol and str(vol).isdigit() and nums and int(vol) >= max(nums)):
+        return name
+    title, head = unicodedata.normalize("NFKC", b.title), unicodedata.normalize("NFKC", main)
+    tail = title[len(head):] if title.startswith(head) else None
+    # 「作品名 N巻」「作品名（N）」「作品名 第N巻」「作品名 N」の形だけ（特装版などの版の名前が付く本は変えない）
+    if name == f"{main} {vol}巻".translate(ZEN_DIGITS) or (tail is not None and re.fullmatch(rf"\s*第?\s*[（(]?\s*{int(vol)}\s*[)）]?\s*巻?", tail)):
+        return f"{main} 最新刊{int(vol)}巻".translate(ZEN_DIGITS)
+    return name
+
+
 def book_title(b, name):
     """書籍詳細ページのタイトル。検索する人の言葉（「○巻 発売日」）に合わせる（2026-11-25 運営者の判断）。"""
     if b.release:
@@ -1510,7 +1525,7 @@ def build_books(site, w):
             ld_crumbs.append((main, f"/series/{b.series_id}/"))
         ld_crumbs.append((b.title, f"/book/{b.key}/"))
         page = page_defaults(
-            title=book_title(b, display_title(b, main, vol)),
+            title=book_title(b, latest_title(b, main, vol, volumes)),
             description=book_description(site, b, display_title(b, main, vol), volumes),
             jsonld=jsonld(book_ld(site, b), breadcrumb_ld(site_base(site), ld_crumbs)),
             lastmod=lastmod(site, [b]),
