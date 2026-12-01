@@ -427,6 +427,7 @@ def build(conn, out_dir, today, env):
     site = Site(conn, today, env)
     w = Writer(out_dir, site.tags_for_menu(), today.year, ga4_id=env.get("GA4_ID"), adsense_client=env.get("ADSENSE_CLIENT"), site_url=env.get("SITE_URL"), rakuten_credit=any(b.origin == "rakuten" or b.rakuten_url for b in site.books))
     w.ranking = ranking_items(site)
+    w.major_labels = major_labels(site)
     w.copy_assets()
     AUTHOR_KEYS.clear()
     AUTHOR_KEYS.update(author_key(a["name"]) for b in site.dated for a in b.authors)
@@ -595,7 +596,7 @@ def build_partials(site, w):
     ctx = {
         "root": "/",
         "page": {"menu": "feature", "tag": None, "footer": None},
-        "site": site_context("/", w.tags, w.year, w.rakuten_credit, w.ranking),
+        "site": site_context("/", w.tags, w.year, w.rakuten_credit, w.ranking, w.major_labels),
     }
     dest = Path(w.out) / "assets" / "partials"
     dest.mkdir(parents=True, exist_ok=True)
@@ -1948,6 +1949,22 @@ def build_listing_feeds(site, w, site_url):
 # ---- よく見られている新刊（サイドメニュー） ----
 RANKING_COUNT = 5
 RANKING_PAST_DAYS = 30
+
+
+MAJOR_LABELS = 10
+
+
+def major_labels(site):
+    """サイドメニューの「主なレーベル」。今日から2か月のあいだに発売される本の多いレーベルの順に10個（2026-12-02 運営者の判断。
+    検索に出ていないレーベルのページへ、どのページからもリンクして Google にたどってもらうため）。電子版のみの本のレーベルは除く。"""
+    rows = site.conn.execute(
+        "SELECT l.id, l.name FROM labels l JOIN publishers p ON p.id = l.publisher_id WHERE l.is_adult = 0 AND p.is_adult = 0"
+    ).fetchall()
+    names = {r["id"]: r["name"] for r in rows}
+    end = site.today + timedelta(days=61)
+    count = Counter(b.label_id for b in site.dated if b.label_id in names and not b.ebook_only and site.today <= b.release <= end)
+    top = [i for i, _ in sorted(count.items(), key=lambda x: (-x[1], names[x[0]]))[:MAJOR_LABELS]]
+    return [{"name": names[i], "path": f"label/{i}/"} for i in top]
 
 
 def ranking_items(site):

@@ -789,6 +789,14 @@ a.kumiko__name:hover{background:#D9483B}
 .ranking__name{font-size:13px;font-weight:700;line-height:1.5;color:#222222;text-decoration:none}
 .ranking__date,.ranking__price{font-family:'Yusei Magic',sans-serif;font-weight:400;font-size:11px;letter-spacing:0.1em;color:#5A5148}
 /* ==========================================================================
+主なレーベル（サイドメニュー）
+========================================================================== */
+.sidemenu__labels{display:flex;flex-direction:column;gap:10px}
+.sidemenu__label_list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.sidemenu__label{display:inline-block;padding:4px 10px;border:2px solid #222222;border-radius:999px;background:#FFFFFF;color:#222222;font-size:12px;font-weight:700;line-height:1.5;text-decoration:none}
+.sidemenu__label:hover{background:#FFF6EC}
+.sidemenu__label_all{display:inline-flex;align-items:center;gap:4px;align-self:flex-end;font-size:12px;font-weight:700;color:#222222;text-decoration:none}
+/* ==========================================================================
 電子書籍のストアへのボタン
 ========================================================================== */
 .ebook_links{display:flex;flex-direction:column;gap:8px}

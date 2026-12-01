@@ -34,6 +34,18 @@
 </ol>
 </div>
 {% endif %}
+{% if site.labels %}
+<nav aria-label="主なレーベル" class="sidemenu__labels">
+<span class="sidemenu__heading">LABEL</span>
+<span class="sidemenu__ranking_title">主なレーベルの新刊</span>
+<ul class="sidemenu__label_list">
+{% for l in site.labels %}
+<li><a href="{{ l.url }}" class="sidemenu__label">{{ l.name }}</a></li>
+{% endfor %}
+</ul>
+<a href="{{ root }}label/" class="sidemenu__label_all">すべてのレーベル<svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h9M7.5 3.5L11 7l-3.5 3.5" fill="none" stroke="#B5302A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+</nav>
+{% endif %}
 <a href="{{ site.x.url }}" class="sidemenu__x" target="_blank" rel="noopener">
 <span class="sidemenu__heading">FOLLOW</span>
 <span class="sidemenu__x_bubble"><span class="sidemenu__x_line">毎朝6時、今日発売の</span><span class="sidemenu__x_line">新刊をXでお知らせ</span></span>
