@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "_parts.html" import ad, arrow, breadcrumb, stat, bookrow, cart_intro, cart_bar, kumiko %}
+{% from "_parts.html" import beta_peek, ad, arrow, breadcrumb, stat, bookrow, cart_intro, cart_bar, kumiko %}
 {% block content %}
 <section aria-labelledby="day-title" class="panel panel--head" data-daypage>
 {{ breadcrumb(crumbs) }}
@@ -54,6 +54,7 @@
 </section>
 {{ ad() -}}
 {{ cart_bar(cart) }}
+{{ beta_peek(root, True) }}
 {% endblock %}
 {% block daynav %}
 <nav aria-label="前後の発売日" class="daynav">

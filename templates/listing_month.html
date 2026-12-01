@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "_parts.html" import ad, breadcrumb, stat, bookrow, kumiko %}
+{% from "_parts.html" import beta_peek, ad, breadcrumb, stat, bookrow, kumiko %}
 {% block content %}
 <section aria-labelledby="month-title" class="panel panel--head">
 {{ breadcrumb(crumbs) }}
@@ -54,4 +54,5 @@
 {% endfor %}
 </section>
 {{ ad() -}}
+{{ beta_peek(root) }}
 {% endblock %}

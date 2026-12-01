@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "_parts.html" import ad, arrow, store_tiles, kind_badge, cover_photo, cover_href, kumiko, kumiko_name, update_detail %}
+{% from "_parts.html" import beta_peek, ad, arrow, store_tiles, kind_badge, cover_photo, cover_href, kumiko, kumiko_name, update_detail %}
 {% block content %}
 <div aria-label="本日発売" class="ticker">
 <span class="ticker__label">TODAY</span>
@@ -270,4 +270,5 @@
 {% endif %}
 </div>
 {{ ad(rect=True) -}}
+{{ beta_peek(root) }}
 {% endblock %}

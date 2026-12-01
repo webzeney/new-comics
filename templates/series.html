@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "_parts.html" import alarm_dialog, ad, breadcrumb, store_buttons, release_bubble, cover_photo, cover_href, cart_pick, cart_intro, cart_bar, rss_icon %}
+{% from "_parts.html" import beta_peek, alarm_dialog, ad, breadcrumb, store_buttons, release_bubble, cover_photo, cover_href, cart_pick, cart_intro, cart_bar, rss_icon %}
 {% block content %}
 <section aria-labelledby="series-title" class="panel panel--head">
 {{ breadcrumb(crumbs) }}
@@ -103,4 +103,5 @@
 {{ ad() -}}
 {{ alarm_dialog(series.name) }}
 {{ cart_bar(cart) }}
+{{ beta_peek(root, True) }}
 {% endblock %}
