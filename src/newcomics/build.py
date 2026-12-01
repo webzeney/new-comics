@@ -186,10 +186,10 @@ class Site:
                 b.kobo_url = rakuten_link(b.kobo_url, link_id)
         # Amazon の「画像なし」の画像や、表紙が出る前のレーベルのロゴの仮の画像は使わない（amazon_placeholders）
         self.amazon_dummy = amazon_placeholders(self.books)
-        # 楽天の書影がない本は、Amazon の書影（取得から24時間以内）を使い、書影のリンク先を Amazon の商品ページにする（2026-11-30 運営者の判断）
+        # 楽天の書影がない本と、楽天の書影が仮の表紙（書名と著者名だけの .gif の画像。2026-12-02 運営者の判断）の本は、Amazon の書影（取得から24時間以内）を使い、書影のリンク先を Amazon の商品ページにする（2026-11-30 運営者の判断）
         for b in self.books:
             b.img_link = None
-            if not b.image:
+            if not b.image or rakuten_provisional(b.image):
                 image, url = self.amazon_cover(b)
                 if image:
                     b.image, b.cover_url, b.img_link = image, url, url
@@ -1169,6 +1169,11 @@ def build_week(site, w):
 
 # ---- 書籍 ----
 SAMEDAY_MAX = 12  # 書籍詳細ページの「同じ日発売のほかの新刊」に入れる数（PC は横1列に入る分だけ、スマホは6冊を表示する）
+def rakuten_provisional(url):
+    """楽天の仮の表紙（表紙ができる前の、書名と著者名だけの画像）か。楽天の本の画像で拡張子が .gif のもの。"""
+    return bool(url) and "thumbnail.image.rakuten.co.jp" in url and url.split("?")[0].endswith(".gif")
+
+
 AMAZON_NO_IMAGE = "01MKUOLsA5L"  # Amazon の「画像なし」の画像
 
 

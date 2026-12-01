@@ -26,5 +26,12 @@ class AmazonPlaceholderTest(unittest.TestCase):
         self.assertEqual(build.amazon_image_id("https://m.media-amazon.com/images/I/01MKUOLsA5L._SL500_.gif"), "01MKUOLsA5L")
 
 
+    def test_rakuten_provisional(self):
+        self.assertTrue(build.rakuten_provisional("https://thumbnail.image.rakuten.co.jp/@0_mall/book/cabinet/2348/9784088852348.gif"))
+        self.assertTrue(build.rakuten_provisional("https://thumbnail.image.rakuten.co.jp/@0_mall/book/cabinet/2348/9784088852348.gif?_ex=200x200"))
+        self.assertFalse(build.rakuten_provisional("https://thumbnail.image.rakuten.co.jp/@0_mall/book/cabinet/0617/9784041180617_1_7.jpg"))
+        self.assertFalse(build.rakuten_provisional(None))
+
+
 if __name__ == "__main__":
     unittest.main()
