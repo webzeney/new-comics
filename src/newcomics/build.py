@@ -1483,6 +1483,7 @@ def build_books(site, w):
             if others:
                 sameday = {"md": md(b.release), "dow": dow(b.release), "url": f"{root}date/{b.release.isoformat()}/", "count": len(others) + 1,
                            "books": [{"title": x.title, "pub": x.publisher, "url": site.book_url(root, x), "image": x.image, "il": x.img_link, "cover_url": x.cover_url, "alt": site.alt(x)} for x in others[:SAMEDAY_MAX]]}
+        label_next = same_label_books(site, root, b)
         crumb = [(b.publisher, f"{root}publisher/{b.publisher_slug}/")]
         if b.series_id and vol:
             crumb.append((main, f"{root}series/{b.series_id}/"))
@@ -1513,6 +1514,7 @@ def build_books(site, w):
             "series": series,
             "boost": buy_boost(site, root, b, volumes, stores, ebook_stores, released),
             "sameday": sameday,
+            "label_next": label_next,
             "summary": book_summary(site, b, main, vol, volumes),
             "summary_pose": "fumu" if not b.release else ("shinkan" if b.release > site.today else ("clock" if b.release == site.today else "books")),
             # 夜のポーズ（発売済みの本は、ふとんで読書。ほかは render.NIGHT_POSE のとおり）
@@ -1640,6 +1642,26 @@ def next_books(site, root, books):
         items.append({**row, "store": store})
     return {"md": md(day), "dow": dow(day), "today": day == site.today, "count": len(same), "books": items,
             "month_no": day.month}
+
+
+LABEL_NEXT = 10
+
+
+def same_label_books(site, root, b):
+    """書籍詳細ページの「同じレーベルの新刊」。今日から先に発売される同じレーベルの本を、発売日順（同じ日はその日の新刊の並び順）に
+    LABEL_NEXT 冊。見ている本は除く（2026-12-02 運営者の判断。本のページから入った人に、もう一歩見てもらうため）。"""
+    if not b.label_id or b.ebook_only:
+        return None
+    books = sorted((x for x in site.dated if x.label_id == b.label_id and x.id != b.id and x.release >= site.today and not x.ebook_only),
+                   key=lambda x: (x.release, site.new_release_key(x)))
+    if not books:
+        return None
+    items = []
+    for x in books[:LABEL_NEXT]:
+        row = site.row(root, x)
+        store = next((y for y in row["stores"] if y["kind"] in ("amazon", "kindle")), None) or (row["stores"][0] if row["stores"] else None)
+        items.append({**row, "store": store, "md": md(x.release), "today": x.release == site.today})
+    return {"name": b.label, "url": f"{root}label/{b.label_id}/", "count": len(books), "books": items}
 
 
 def label_description(site, l, books):

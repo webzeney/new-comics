@@ -13,7 +13,6 @@
 {% if book.isbn %}<dt class="book__data_term">ISBN</dt><dd class="book__data_desc book__data_desc--en">{{ book.isbn }}</dd>{% endif %}
 {% if book.ebook is not none %}<dt class="book__data_term">電子書籍</dt><dd class="book__data_desc">{{ 'あり' if book.ebook else 'なし' }}</dd>{% endif %}
 </dl>
-{% if book.fav %}<button type="button" aria-pressed="false" class="fav_button book__fav book__fav--cover" data-fav-id="{{ book.fav.id }}" data-fav-name="{{ book.fav.name }}" data-fav-url="{{ book.fav.url }}"><span aria-hidden="true" class="fav_button__icon">☆</span><span class="fav_button__label">この作品をお気に入りに追加</span></button>{% endif %}
 </div>
 <div class="book__info">
 <div class="book__tags">
@@ -25,7 +24,6 @@
 <h1 id="book-title" class="book__title">{{ book.title_main }}{% if book.volume %} <span class="en">{{ book.volume }}</span>巻{% endif %}</h1>
 {% if book.authors %}<span class="book__authors">{% for a in book.authors %}{% if not loop.first %}／{% endif %}{% if a.role %}{{ a.role }}：{% endif %}<a href="{{ a.url }}" class="book__author">{{ a.name }}</a>{% endfor %}</span>{% endif %}
 </div>
-{% if book.fav %}<button type="button" aria-pressed="false" class="fav_button book__fav book__fav--info" data-fav-id="{{ book.fav.id }}" data-fav-name="{{ book.fav.name }}" data-fav-url="{{ book.fav.url }}"><span aria-hidden="true" class="fav_button__icon">☆</span><span class="fav_button__label">この作品をお気に入りに追加</span></button>{% endif %}
 {% if book.caption %}<p class="book__caption">{{ book.caption }}</p>{% endif %}
 <div class="book__facts">
 <div class="book__fact book__fact--date"{% if book.release_iso %} data-release="{{ book.release_iso }}"{% endif %}>
@@ -61,6 +59,16 @@
 <p class="next_vol__text">次の巻（<span class="en">{{ boost.next.vol }}</span>巻）の発売日が決まったら、すぐにお知らせ</p>
 <a href="#follow" class="next_vol__button">お知らせを受け取る</a>
 {% endif %}
+</div>
+{% endif %}
+{% if book.fav %}
+<div class="keep_card">
+<p class="keep_card__title">{{ book.fav.name }}の<em>次の巻を見逃さない</em></p>
+<div class="keep_card__buttons{% if not book.follow %} keep_card__buttons--single{% endif %}">
+<button type="button" aria-pressed="false" class="fav_button keep_card__button keep_card__button--fav" data-fav-label-on="登録済み" data-fav-label-off="お気に入り" data-fav-icon-on="♥" data-fav-icon-off="♡" data-fav-id="{{ book.fav.id }}" data-fav-name="{{ book.fav.name }}" data-fav-url="{{ book.fav.url }}"><span aria-hidden="true" class="fav_button__icon">♡</span><span class="fav_button__label">お気に入り</span></button>
+{% if book.follow %}<a href="#follow" class="keep_card__button"><span aria-hidden="true">📅</span>カレンダー</a>{% endif %}
+</div>
+<p class="keep_card__note">お気に入りに入れると、トップとお気に入りのページで新刊をまとめてチェックできます。</p>
 </div>
 {% endif %}
 {% if boost.now %}
@@ -108,6 +116,25 @@
 <button type="button" class="chip_link chip_link--button" data-ics-name="{{ book.ics_name }}" data-ics-start="{{ book.ics_date }}" data-ics-end="{{ book.ics_end }}" data-ics-file="{{ book.isbn or 'release' }}.ics">iPhone・その他（.ics）</button>
 </div>
 <p class="x_follow"><span class="x_follow__text">毎朝6時、今日の新刊をXでもお知らせ</span><a href="{{ site.x.url }}" class="x_follow__link" target="_blank" rel="noopener">{{ site.x.handle }} をフォロー</a></p>
+</div>
+{% endif %}
+{% if label_next %}
+<div class="next_books next_books--label">
+<div class="next_books__head">
+<span class="next_books__badge">同じレーベル</span>
+<h2 class="next_books__title">{{ label_next.name }}の新刊</h2>
+<a href="{{ label_next.url }}" class="next_books__more"><span><span class="en">{{ label_next.count }}</span>点すべて見る</span><span aria-hidden="true">›</span></a>
+</div>
+<ol class="next_books__list">
+{% for b in label_next.books %}
+<li class="next_books__item">
+<a {{ cover_href(b) }} class="next_books__cover cover_link"><span class="cover">{{ cover_photo(b.image, b.alt) }}</span></a>
+<span class="next_books__rank"><span class="en">{{ b.md }}</span>発売</span>
+<a href="{{ b.url }}" class="next_books__name">{{ b.title }}</a>
+{% if b.store %}<a href="{{ b.store.url }}" data-ga-store="{{ b.store.kind }}" class="next_books__button" aria-label="{{ b.store.name }}で{{ '購入' if b.today else '予約' }}" rel="sponsored noopener" target="_blank">{{ b.store.short if b.store.kind != 'amazon' else 'Amazon' }}で{{ '買う' if b.today else '予約' }}</a>{% endif %}
+</li>
+{% endfor %}
+</ol>
 </div>
 {% endif %}
 {% if book.ebook_stores and not boost.now %}
@@ -196,7 +223,7 @@
 </div>
 <a href="{{ sameday.url }}" class="section_head__link">この日の新刊をすべて見る（<span class="en">{{ sameday.count }}</span>点）</a>
 </div>
-<div class="sameday" data-fit-row>
+<div class="sameday sameday--scroll">
 {% for b in sameday.books %}
 {% if b.cover_url %}
 <div class="sameday__item">

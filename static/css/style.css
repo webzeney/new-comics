@@ -789,6 +789,21 @@ a.kumiko__name:hover{background:#D9483B}
 .ranking__name{font-size:13px;font-weight:700;line-height:1.5;color:#222222;text-decoration:none}
 .ranking__date,.ranking__price{font-family:'Yusei Magic',sans-serif;font-weight:400;font-size:11px;letter-spacing:0.1em;color:#5A5148}
 /* ==========================================================================
+次の巻を見逃さない（書籍詳細ページ）
+========================================================================== */
+.keep_card{margin-top:14px;padding:14px;border:2px solid #222222;border-radius:16px;background:#FFF0F3;display:flex;flex-direction:column;gap:10px}
+.keep_card__title{margin:0;font-size:15px;font-weight:900;line-height:1.5}
+.keep_card__title em{font-style:normal;background:linear-gradient(transparent 60%,#FFD54F 60%)}
+.keep_card__buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.keep_card__buttons--single{grid-template-columns:1fr}
+.keep_card .keep_card__button{display:flex;align-self:stretch;align-items:center;justify-content:center;gap:6px;min-height:46px;box-sizing:border-box;padding:0 10px;border:2px solid #222222;border-radius:999px;background:#FFFFFF;color:#222222;font-family:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
+.keep_card .keep_card__button--fav,.keep_card .keep_card__button--fav:hover{border-color:#E8547A;background:#E8547A;color:#FFFFFF}
+.keep_card .keep_card__button--fav[aria-pressed="true"],.keep_card .keep_card__button--fav[aria-pressed="true"]:hover{background:#FFFFFF;color:#E8547A}
+.keep_card__note{margin:0;font-size:12px;line-height:1.6;color:#5A5148}
+.next_books--label{margin-top:16px}
+.sameday--scroll{display:flex;gap:12px;padding:0 0 6px;overflow-x:auto;scroll-snap-type:x proximity}
+.sameday--scroll .sameday__item{flex:0 0 116px;scroll-snap-align:start}
+/* ==========================================================================
 主なレーベル（サイドメニュー）
 ========================================================================== */
 .sidemenu__labels{display:flex;flex-direction:column;gap:10px}
@@ -1055,7 +1070,7 @@ a.kumiko__name:hover{background:#D9483B}
 .book__fact,.book__fact--date{flex:0 0 auto}
 .book__title{font-size:20px}
 .book__info>*:not(.book__tags):not(.book__titles):not(.book__facts),.book__cover>*:not(.book__image):not(.book__bubble){grid-column:1 / -1}
-.book__notice,.book__buy,.book__info>.next_vol,.book__info>.now_read{order:-1}
+.book__notice,.book__buy,.book__info>.next_vol,.book__info>.keep_card,.book__info>.now_read{order:-1}
 .book__data{order:10;margin:0}
 }
 @media (max-width: 360px){
