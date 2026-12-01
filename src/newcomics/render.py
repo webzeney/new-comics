@@ -92,8 +92,9 @@ def kumiko_size(name, folder="kumiko"):
 X_ACCOUNT = {"handle": "@newcomics_jp", "url": "https://x.com/newcomics_jp"}
 
 
-def site_context(root, tags, year, rakuten_credit=False, ranking=None):
+def site_context(root, tags, year, rakuten_credit=False, ranking=None, labels=None):
     return {
+        "labels": [{"name": l["name"], "url": root + l["path"]} for l in (labels or [])],
         "x": X_ACCOUNT,
         "rakuten_credit": rakuten_credit,
         "ranking": ranking or [],
@@ -129,6 +130,7 @@ class Writer:
         self.count = 0
         self.partials = {}
         self.ranking = []
+        self.major_labels = []
         self.lastmod = {}
         self.noindex = set()  # サイトマップに入れないページ（noindex か、正式な URL がほかにあるページ）
 
@@ -143,7 +145,7 @@ class Writer:
         ctx = {
             "root": "/",
             "page": page_defaults(**(page or {})),
-            "site": site_context("/", self.tags, self.year, self.rakuten_credit, self.ranking),
+            "site": site_context("/", self.tags, self.year, self.rakuten_credit, self.ranking, self.major_labels),
             "ga4_id": self.ga4_id,
             "adsense_client": self.adsense_client,
         }
@@ -175,7 +177,7 @@ class Writer:
         html = self.env.get_template(template).render(
             root=root,
             page=page,
-            site=site_context(root, self.tags, self.year, self.rakuten_credit, self.ranking),
+            site=site_context(root, self.tags, self.year, self.rakuten_credit, self.ranking, self.major_labels),
             ga4_id=self.ga4_id,
             adsense_client=self.adsense_client,
             inc=self.includes(page),
